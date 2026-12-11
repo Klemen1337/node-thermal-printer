@@ -74,7 +74,7 @@ declare class ThermalPrinter {
 
   /**
    * Constructor
-   * @param Object config (type, interface, width, characterSet, removeSpecialCharacters, options)
+   * @param Object config (type, interface, width, characterSet, removeSpecialCharacters, generateHtml, options)
   */
   constructor(config: {
     type?: PrinterTypes;
@@ -85,6 +85,8 @@ declare class ThermalPrinter {
     driver?: Object;
     removeSpecialCharacters?: boolean;
     breakLine?: BreakLine;
+    /** Record what is printed so getHTML() can return a preview. Default: false. */
+    generateHtml?: boolean;
     options?: {
       timeout?: number
     };
@@ -128,6 +130,15 @@ declare class ThermalPrinter {
    * @returns String
   */
   getText(): string;
+
+  /**
+   * Returns an HTML preview of everything printed so far. Needs the printer to be created with `generateHtml: true`.
+   * Raw commands added with add()/append() are not reflected.
+   * @param fragment When true, returns only the `<div class="nice-thermal-printer-preview">` with its `<style>` (no html/head/body) so it can be injected into a page. Default: false, a complete HTML document.
+   * @param showHidden When true, also shows elements that have no visual or cannot be previewed (paper cut, cash drawer, beep, PDF417, MaxiCode, unsupported barcodes) as a divider or dashed notes. Default: false.
+   * @returns String
+   */
+  getHTML(fragment?: boolean, showHidden?: boolean): string;
 
   /**
    * Get printing buffer

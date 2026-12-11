@@ -45,6 +45,7 @@ const printer = new ThermalPrinter({
   removeSpecialCharacters: false,                           // Removes special characters - default: false
   lineCharacter: "=",                                       // Set character for lines - default: "-"
   breakLine: BreakLine.WORD,                                // Break line after WORD or CHARACTERS. Disabled with NONE - default: WORD
+  generateHtml: false,                                      // Record what is printed so getHTML() can return a preview - default: false
   options:{                                                 // Additional options
     timeout: 5000                                           // Connection timeout (ms) [applicable only for network printers] - default: 3000
   }
@@ -103,6 +104,9 @@ printer.getText();                                          // Returns printer b
 printer.getBuffer();                                        // Returns printer buffer
 printer.setBuffer(newBuffer);                               // Set the printer buffer to a copy of newBuffer
 printer.getWidth();                                         // Get number of characters in one line
+printer.getHTML();                                          // Returns an HTML preview of the receipt (needs generateHtml: true)
+printer.getHTML(true);                                      // Returns only the preview <div>, ready to inject into a page
+printer.getHTML(false, true);                               // Also shows hidden elements (cut, cash drawer, beep, unsupported codes)
 ```
 
 ## How to run examples (Set to EPSON)
@@ -123,6 +127,12 @@ Local port or file
 
 ```bash
 node examples/example.js '\\.\COM1'
+```
+
+Export html (saves `examples/html-preview.html`, see [HTML preview](#html-preview))
+
+```bash
+node examples/html-preview.js
 ```
 
 ## Interface options
@@ -190,6 +200,54 @@ try {
   console.error("Print failed:", error);
 }
 ```
+
+## HTML preview
+
+Turn on `generateHtml` and every print and format call is also recorded, so `getHTML()` can return a preview of the receipt.
+It is off by default and does not change what is sent to the printer.
+
+> **Warning:** the preview is an approximation, not a pixel perfect copy of the printed receipt. Fonts, spacing, barcode and QR
+> sizes, supported characters and code pages, and printer specific behavior can differ from what your printer actually prints.
+> Use it to check layout and content, and always do a real test print before relying on it.
+
+```js
+const printer = new ThermalPrinter({
+  type: PrinterTypes.EPSON,
+  width: 48,
+  generateHtml: true,   // default: false
+});
+
+printer.alignCenter();
+printer.bold(true);
+printer.println('INVOICE #1042');
+printer.bold(false);
+printer.leftRight('Coffee', '2.50');
+printer.printQR('https://olaii.com');
+printer.cut();
+
+fs.writeFileSync('preview.html', printer.getHTML());
+```
+
+`getHTML(fragment = false, showHidden = false)`
+
+| Argument | Description |
+|----------|-------------|
+| `fragment` | `false` returns a complete HTML document. `true` returns only `<div class="nice-thermal-printer-preview">` with its `<style>` (no `html`, `head` or `body`) so it can be injected into a page: `container.innerHTML = printer.getHTML(true)`. All styles are scoped to that class. |
+| `showHidden` | `false` leaves out things that have no visual or cannot be drawn. `true` shows them as dashed notes and a divider for the paper cut. |
+
+What the preview shows:
+
+- Text, alignment, bold, underline, invert, upside down, font A/B and text sizes, laid out like an Epson printer (font A is a 12x24 dot cell, so 48 columns is 576 dots).
+- `drawLine`, `leftRight`, `table` and `tableCustom`.
+- Images (PNG) and QR codes, drawn as they will print.
+- Barcodes as SVG for Epson printers: UPC-A (type `0`), EAN13 (`2`), EAN8 (`3`), CODE39 (`4`), ITF (`5`), NW7 (`6`) and CODE128 (`73` or `code128()`). The `width`, `height`, `hriPos` and `hriFont` settings are used.
+- The receipt has a fixed pixel height, exactly as tall as what it draws.
+
+Hidden by default, shown with `showHidden`: paper cut, cash drawer, beep, PDF417, MaxiCode, and barcodes that cannot be previewed (UPC-E, invalid data, or other printer types).
+
+Raw commands added with `add()` or `append()` are not reflected in the preview.
+
+An example with a real invoice is in [examples/html-preview.js](examples/html-preview.js).
 
 ## 2D Barcode Examples
 
