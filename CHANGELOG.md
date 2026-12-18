@@ -1,5 +1,12 @@
 # Changelog
 
+## v4.7.0 (18.12.2026)
+
+- added HTML preview of the receipt: `generateHtml: true` config option and `getHTML(fragment, showHidden)` function,
+- HTML preview renders barcodes (UPC-A, EAN13, EAN8, CODE39, ITF, NW7, CODE128) and QR codes without any new dependencies,
+- added `setTextSize` start function,
+- added `examples/html-preview.js` example
+
 ## v4.6.1 (18.8.2026)
 
 - fixed brother micron pitch 10 cpi key,
